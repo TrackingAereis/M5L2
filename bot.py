@@ -20,19 +20,42 @@ async def start(ctx: commands.Context):
 @bot.command()
 async def help_me(ctx: commands.Context):
     await ctx.send(
-        "`!start` - mulai menggunakan bot dan menerima pesan sambutan.\n"
-        "`!help_me` - dapatkan daftar perintah yang tersedia.\n"
-        "`!show_city <city_name>` - tampilkan kota yang ditentukan di peta.\n"
-        "`!remember_city <city_name>` - simpan kota ke daftar favorit.\n"
-        "`!show_my_cities` - tampilkan semua kota yang tersimpan."
-        )
+        "**Daftar Perintah:**\n"
+        "`!show_city <city>` - Tampilkan 1 kota.\n"
+        "`!show_filtered <negara> <populasi>` - Cari kota di negara tertentu (Contoh: !show_filtered Indonesia 1000000).\n"
+        "`!info <city>` - Cek cuaca dan waktu lokal kota.\n"
+        "`!remember_city <city>` - Simpan kota favorit."
+    )
+
+# Fitur Baru: Menampilkan kota berdasarkan filter
+@bot.command()
+async def show_filtered(ctx, country: str = None, min_pop: int = 0):
+    cities = manager.select_cities_by_params(country, min_pop)
+    if cities:
+        filename = f'{ctx.author.id}_filtered.png'
+        # Ambil maksimal 15 kota agar peta tidak berantakan
+        manager.create_graph(filename, cities[:15], marker_color='blue')
+        await ctx.send(f"Menampilkan kota di {country} dengan populasi > {min_pop}:", file=discord.File(filename))
+    else:
+        await ctx.send("Tidak ditemukan kota yang sesuai kriteria.")
 
 @bot.command()
-async def show_city(ctx: commands.Context, *, city_name=""):
+async def info(ctx, *, city_name: str = None):
     if not city_name:
-        await ctx.send("Format salah. Silakan masukkan nama kota dalam bahasa Inggris, dengan spasi setelah perintah.")
+        await ctx.send("Tolong masukkan nama kota! Contoh: `!info Jakarta`")
         return
-    manager.create_graph(f'{ctx.author.id}.png', [city_name])  # Membuat peta untuk kota yang diberikan
+    
+    info_text = manager.get_city_info(city_name)
+    await ctx.send(f"**Informasi Kota: {city_name}**\n{info_text}")
+        
+
+@bot.command()
+async def show_city(ctx: commands.Context, city_name="", color="red"):
+    if not city_name:
+        await ctx.send("Format: !show_city <nama_kota> <warna>")
+        return
+    # Kirim parameter warna ke logic
+    manager.create_graph(f'{ctx.author.id}.png', [city_name], marker_color=color)
     await ctx.send(file=discord.File(f'{ctx.author.id}.png'))
 
 @bot.command()
